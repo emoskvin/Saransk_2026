@@ -274,7 +274,7 @@ footer li{margin:2px 0}
       <li><a href="https://russwimming.ru/upload/live/szfo_SC2026_pervenstvo/index.html" target="_blank" rel="noopener">Первенство СЗФО, 25 м, Кингисепп, 15–18.10.2026</a> · <a href="https://russwimming.ru/upload/live/szfo_SC2026_chempionat/index.html" target="_blank" rel="noopener">Чемпионат СЗФО 2026</a></li>
       <li><a href="https://lenswimming.ru/kalendar/2026/" target="_blank" rel="noopener">Календарь и протоколы Федерации плавания Ленинградской области</a></li>
     </ul>
-    <p>Сокращения: ПСЗФО — первенство СЗФО, ЧСЗФО — чемпионат СЗФО, ЧЛО — чемпионат Ленинградской области, КЛО — Кубок Ленинградской области. Очки — по таблице World Aquatics, как в протоколах.</p>
+    <p>Сокращения: ПР — первенство России (Саранск), ПСЗФО — первенство СЗФО, ЧСЗФО — чемпионат СЗФО, ЧЛО — чемпионат Ленинградской области, КЛО — Кубок Ленинградской области. Очки — по таблице World Aquatics, как в протоколах.</p>
   </div>
 </footer>
 <div id="tip" role="tooltip"></div>
@@ -294,6 +294,8 @@ const STREAMS = {
   "2026-12-07":["456242175","456242176"]
 };
 const stream=(day,eve)=>STREAMS[day]?STREAM_BASE+STREAMS[day][eve?1:0]:VIDEO;
+// запись с переходом к заплыву: трансляция утра начинается в 8:55, vt — смещение от её начала
+const replay=e=>e.vt&&STREAMS[e.day]?`https://vkvideo.ru/video-39279630_${STREAMS[e.day][0]}?t=${e.vt}`:stream(e.day);
 const DAYS = [
   {d:"2026-12-03",w:"четверг",fin:"18:00",note:"17:45 открытие"},
   {d:"2026-12-04",w:"пятница",fin:"18:00"},
@@ -302,7 +304,7 @@ const DAYS = [
   {d:"2026-12-07",w:"понедельник",fin:"17:00"}
 ];
 const EV = [
-  {id:"e6",ev:6,day:"2026-12-03",kind:"ind",name:"100 м на спине",key:"100bk",seed:"57.51",rank:106,n:213,heats:22,heat:12,lane:7,start:"12:14",est:"12:40",cut8:"53.34",pb:"57.51",pbAt:"ПСЗФО, 17.10.2026"},
+  {id:"e6",ev:6,day:"2026-12-03",kind:"ind",name:"100 м на спине",key:"100bk",seed:"57.51",rank:106,n:213,heats:22,heat:12,lane:7,start:"12:14",est:"12:47",swam:true,vt:"3h51m30s",cut8:"53.34",pb:"57.51",pbAt:"ПСЗФО, 17.10.2026",res:{t:"58.38",place:144,of:213,splits:"25 м 13.79 · 50 м 28.16 · 75 м 43.31",rt:"0.96",pts:561,q8:"53.23"}},
   {id:"e9",ev:9,day:"2026-12-03",kind:"relay",name:"Эстафета 4×100 м в/с",start:"14:21",est:"14:31",teams:44,heats:5,heat:3,lane:8,chance:"в составе",leg:"кроль, 4-й этап",lineup:"Петрунин, Болдовский, Пицуник, Москвин"},
   {id:"e11",ev:11,day:"2026-12-04",kind:"ind",name:"100 м вольный стиль",key:"100fr",seed:"51.68",rank:109,n:338,heats:34,heat:24,lane:0,start:"9:00",est:"09:48",cut8:"49.47",pb:"51.68",pbAt:"ПСЗФО, 15.10.2026"},
   {id:"e21",ev:21,day:"2026-12-05",kind:"ind",name:"100 м комплекс",key:"100im",seed:"1:00.59",rank:175,n:288,heats:29,heat:12,lane:2,start:"10:32",est:"10:56",cut8:"55.42",pb:"1:00.58",pbAt:"ПСЗФО, 27.10.2024"},
@@ -340,7 +342,8 @@ const R = {
   "100bk":{name:"100 м на спине",wa:587,rows:[
     ["2026-06-24","КЛО","Гатчина","58.30","2",""],
     ["2026-09-10","ЧЛО","Кингисепп","58.00","3","1-й среди юниоров"],
-    ["2026-10-17","ПСЗФО","Кингисепп","57.51","5","50 м: 27.99 · 2-я половина 29.52"]]},
+    ["2026-10-17","ПСЗФО","Кингисепп","57.51","5","50 м: 27.99 · 2-я половина 29.52"],
+    ["2026-12-03","ПР","Саранск","58.38","144","из 213 · 50 м: 28.16 · 2-я половина 30.22"]]},
   "200bk":{name:"200 м на спине",wa:540,rows:[
     ["2026-10-18","ЧСЗФО","Кингисепп","2:09.05","6","в Саранске не плывёт"]]},
   "100im":{name:"100 м комплекс",wa:538,rows:[
@@ -408,9 +411,10 @@ function gcal(e){
 }
 function status(e,now){
   const t=at(e.day,e.est).getTime();
+  if(e.res)return["st-done","результат: "+e.res.t];
   if(now<t-90*60000)return null;
   if(now<t+40*60000)return["st-soon","скоро / идёт"];
-  return["st-done","прошёл, смотрите результат"];
+  return["st-done",e.res?"результат: "+e.res.t:"прошёл, смотрите результат"];
 }
 
 /* ---------- next start ---------- */
@@ -469,7 +473,9 @@ function renderPlan(){
       <div class="items">${items.map(e=>{
         const st=status(e,now);
         const on=rem.includes(e.id);
-        const info=e.kind==="ind"
+        const info=e.res?`<div class="kv"><span>результат <b>${e.res.t}</b></span><span>место <b>${e.res.place}</b> из ${e.res.of}</span><span>к рекорду <b>+${(sec(e.res.t)-sec(e.pb)).toFixed(2)}</b></span><span>заплыв ${e.heat}, дорожка ${e.lane}, плыл в ${e.est}</span></div>
+            <div class="note">Отрезки: ${e.res.splits}. Реакция ${e.res.rt} с, ${e.res.pts} очков. В финал прошли до ${e.res.q8}.</div>${msNote(e)}`
+          :e.kind==="ind"
           ?`<div class="kv"><span>заявка <b>${e.seed}</b></span><span>место по заявке <b>${e.rank}</b> из ${e.n}</span><span>заплыв <b>${e.heat}</b> из ${e.heats}</span><span>дорожка <b>${e.lane}</b></span></div>
             <div class="note">До финала (8-е время заявки ${e.cut8}): ${fmt(sec(e.seed)-sec(e.cut8))} с. Реальная цель — личный рекорд.</div>${msNote(e)}`
           :`<div class="kv"><span>команд <b>${e.teams}</b></span><span>заплыв <b>${e.heat}</b> из ${e.heats}</span><span>дорожка <b>${e.lane}</b></span><span>его этап: <b>${e.leg}</b></span></div>
@@ -477,11 +483,11 @@ function renderPlan(){
         return `<div class="it">
           <div class="it-top"><div><div class="it-name">${esc(e.name)}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${e.kind==="relay"?'<span class="chip relay">эстафета</span>':'<span class="chip">личная</span>'}${st?`<span class="chip ${st[0]}"><span class="dot"></span>${st[1]}</span>`:""}</div></div>
-            <div class="it-time">≈${e.est}<small>МСК · дистанция с ${e.start}</small></div></div>
+            <div class="it-time">${e.swam?e.est:"≈"+e.est}<small>${e.swam?"МСК · плыл в это время":"МСК · дистанция с "+e.start}</small></div></div>
           ${info}
           <div class="btns">
             <button class="btn sm" data-rem="${e.id}" aria-pressed="${on}">${on?"Напоминание включено":"Напомнить"}</button>
-            <a class="btn sm primary" href="${stream(e.day)}" target="_blank" rel="noopener">Трансляция</a>
+            <a class="btn sm primary" href="${e.vt?replay(e):stream(e.day)}" target="_blank" rel="noopener">${e.vt?"Видео заплыва, "+e.est:"Трансляция"}</a>
             <a class="btn sm" href="${gcal(e)}" target="_blank" rel="noopener">В Google Календарь</a>
             <a class="btn sm" href="${LIVE}StartList_${e.ev}.pdf" target="_blank" rel="noopener">Стартовый</a>
             <a class="btn sm" href="${LIVE}ResultList_${e.ev}.pdf" target="_blank" rel="noopener">Результат</a>
@@ -537,10 +543,10 @@ function drawStrips(){
 /* ---------- watch table ---------- */
 function renderWatch(){
   $("#watch").innerHTML=`<thead><tr><th>День</th><th>Сессия</th><th>Его старт</th><th>Что смотреть</th><th></th></tr></thead><tbody>`+
-    EV.map(e=>`<tr><td style="white-space:nowrap">${dShort(e.day)}</td><td>утро, дистанция с ${e.start}</td><td class="t" style="white-space:nowrap">≈${e.est}</td><td>${esc(e.name)}, заплыв ${e.heat} из ${e.heats}, дорожка ${e.lane}</td><td><a class="btn sm" href="${stream(e.day)}" target="_blank" rel="noopener">Смотреть</a></td></tr>`).join("")+
+    EV.map(e=>`<tr><td style="white-space:nowrap">${dShort(e.day)}</td><td>утро, дистанция с ${e.start}</td><td class="t" style="white-space:nowrap">${e.swam?"":"≈"}${e.est}</td><td>${esc(e.name)}, заплыв ${e.heat} из ${e.heats}, дорожка ${e.lane}</td><td><a class="btn sm" href="${e.vt?replay(e):stream(e.day)}" target="_blank" rel="noopener">${e.vt?"Запись, "+e.est:"Смотреть"}</a></td></tr>`).join("")+
     `</tbody>`;
   $("#streams").innerHTML=`<thead><tr><th>День</th><th>Утро, с 9:00</th><th>Вечер, финалы</th><th>Его старты</th></tr></thead><tbody>`+
-    DAYS.map((D,i)=>{const mine=EV.filter(e=>e.day===D.d).map(e=>`${esc(e.name)} ≈${e.est}`).join("<br>")||"—";
+    DAYS.map((D,i)=>{const mine=EV.filter(e=>e.day===D.d).map(e=>e.vt?`<a href="${replay(e)}" target="_blank" rel="noopener">${esc(e.name)} — ${e.est}, запись</a>`:`${esc(e.name)} ≈${e.est}`).join("<br>")||"—";
       return `<tr><td style="white-space:nowrap">${dShort(D.d)}, ${D.w}</td><td><a class="btn sm${mine!=="—"?" primary":""}" href="${stream(D.d)}" target="_blank" rel="noopener">День ${i+1}, утро</a></td><td><a class="btn sm" href="${stream(D.d,1)}" target="_blank" rel="noopener">День ${i+1}, вечер · ${D.fin}</a></td><td class="note">${mine}</td></tr>`}).join("")+`</tbody>`;
 }
 
@@ -549,17 +555,18 @@ function msGap(k){const n=NORM[k],d=R[k];if(!n||!d)return null;
   const best=d.rows.reduce((a,r)=>sec(r[3])<sec(a[3])?r:a);const pb=sec(best[3]),ms=sec(n.ms);
   return {k,name:d.name,pb,pbT:best[3],pbAt:best[1]+", "+dLabel(best[0]),ms,msT:n.ms,gap:pb-ms,pct:(pb-ms)/ms*100,ev:EV.find(e=>e.key===k)}}
 function msNote(e){const g=msGap(e.key);if(!g)return"";
+  if(e.res){const d=sec(e.res.t)-g.ms;return d<=0?`<div class="ms-note"><b>Норматив МС выполнен!</b> (${g.msT})</div>`:`<div class="ms-note">До МС (${g.msT}) в этом заплыве не хватило <b class="t">${d.toFixed(2)} с</b>. Лучшее время по-прежнему ${g.pbT}: до нормы ${g.gap.toFixed(2)} с.</div>`}
   return g.gap<=0?`<div class="ms-note"><b>Норматив МС уже выполнен</b> (${g.msT})</div>`
    :`<div class="ms-note">До мастера спорта (норма ${g.msT}) не хватает <b class="t">${g.gap.toFixed(2)} с</b> от личного рекорда ${g.pbT}${g.pct<1.5?". Ближе всего из всех дистанций.":""}</div>`}
 function renderMS(){
   const rows=Object.keys(NORM).map(msGap).filter(Boolean).sort((a,b)=>a.pct-b.pct);
-  const top=rows[0], mx=Math.max(...rows.map(r=>r.pct));
+  const top=rows.find(r=>r.ev&&!r.ev.res)||rows[0], mx=Math.max(...rows.map(r=>r.pct));
   $("#mspanel").innerHTML=`<h2>Сколько не хватает до мастера спорта</h2>
     <p class="lead" style="margin-bottom:6px">Личный рекорд в бассейне 25 м против нормы МС из ЕВСК 2026–2029. Полоса — отставание в процентах, так дистанции разной длины можно сравнивать между собой. Короче полоса — ближе к мастеру.</p>
-    <div class="ms-hero"><span class="big">${top.gap.toFixed(2)} с</span><span>${top.name}: рекорд ${top.pbT}, норма МС ${top.msT}${top.ev?` · в Саранске ${dShort(top.ev.day)}, ≈${top.ev.est}`:""}</span></div>
+    <div class="ms-hero"><span class="big">${top.gap.toFixed(2)} с</span><span>${top===rows[0]?"":"Ближе всего к норме из оставшихся стартов — "}${top.name}: рекорд ${top.pbT}, норма МС ${top.msT}${top.ev?` · в Саранске ${dShort(top.ev.day)}, ≈${top.ev.est}`:""}</span></div>
     <div class="ms-head"><span>Дистанция</span><span>Отставание от нормы, %</span><span style="text-align:right">Не хватает</span></div>
     <div class="ms-list">${rows.map((r,i)=>`<div class="ms-row${r.pct<1.5?" near":""}" data-ms="${i}">
-      <div class="nm">${r.name}<div class="split">${r.ev?`Саранск, ${dShort(r.ev.day)}`:"в Саранске не плывёт"}</div></div>
+      <div class="nm">${r.name}<div class="split">${r.ev?(r.ev.res?`Саранск: ${r.ev.res.t}, ${r.ev.res.place}-е место`:`Саранск, ${dShort(r.ev.day)}`):"в Саранске не плывёт"}</div></div>
       <div class="ms-track" aria-hidden="true"><div class="ms-bar" style="width:${Math.max(1.5,r.pct/mx*100).toFixed(1)}%"></div></div>
       <div class="ms-gap">${r.gap<=0?"выполнен":r.gap.toFixed(2)+" с"}<small>${r.pbT} → ${r.msT} · ${r.pct.toFixed(1)}%</small></div></div>`).join("")}</div>
     <p class="note" style="margin-top:10px">Норматив, выполненный в Саранске, засчитывается: по ЕВСК норма МС выполняется на соревнованиях не ниже чемпионата федерального округа с электронным хронометражом, первенство России выше по статусу. В эстафетах норма считается только на первом этапе: если в 4×100 комбинированной он поплывёт первым на спине, 57.00 засчитается так же, как в личной сотне. В 4×100 в/с 3 декабря он плывёт 4-й этап, там норма не считается. <a href="${NORM_SRC}" target="_blank" rel="noopener">Нормы ЕВСК (xls, mosswimming.ru)</a></p>`;
