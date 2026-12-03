@@ -91,6 +91,22 @@ h3{font-size:15px;font-weight:500}
 .chip.relay{background:var(--soft);color:var(--accent)}
 .chip.st-soon{background:var(--warn-soft);color:var(--warn)}
 .chip.st-done{background:var(--good-soft);color:var(--good)}
+.ms-list{display:grid;gap:2px;margin-top:6px}
+.ms-row{display:grid;grid-template-columns:minmax(120px,170px) 1fr auto;gap:4px 14px;align-items:center;padding:9px 6px;border-top:1px solid var(--line);border-radius:6px}
+.ms-row:first-child{border-top:0}
+.ms-row:hover{background:var(--sunk)}
+.ms-row .nm{font-weight:600;font-size:14px}
+.ms-row .nm .split{font-weight:400}
+.ms-track{position:relative;height:10px;background:var(--sunk);border-radius:5px;min-width:60px}
+.ms-bar{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:0 4px 4px 0;min-width:4px}
+.ms-row.near .ms-bar{background:var(--orange)}
+.ms-gap{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:14px;text-align:right;white-space:nowrap;color:var(--ink)}
+.ms-gap small{display:block;color:var(--muted);font-size:11px}
+.ms-head{display:grid;grid-template-columns:minmax(120px,170px) 1fr auto;gap:14px;font-size:12px;color:var(--muted);padding:0 6px}
+.ms-hero{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:4px 0 8px}
+.ms-hero .big{font-family:var(--f-mono);font-size:30px;font-weight:600;color:var(--orange)}
+.ms-note{font-size:13px;color:var(--ink-2);background:var(--warn-soft);border-radius:6px;padding:6px 10px}
+@media (max-width:560px){.ms-row,.ms-head{grid-template-columns:1fr auto}.ms-track{grid-column:1/-1;order:3}.ms-head span:nth-child(2){display:none}}
 .chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
 .note{font-size:13px;color:var(--ink-2)}
 .finals{padding:10px 14px;margin-top:auto;border-top:1px dashed var(--line);font-size:12px;color:var(--muted)}
@@ -223,6 +239,7 @@ footer li{margin:2px 0}
   <!-- ======== STATS ======== -->
   <section class="view" id="v-stats" hidden>
     <p class="lead">Все его старты, которые нашлись в протоколах ФВВСР и Федерации плавания Ленинградской области за октябрь 2024 — октябрь 2026. Графики только для бассейна 25 м, как в Саранске; ось перевёрнута, поэтому выше значит быстрее.</p>
+    <div class="panel" id="mspanel"></div>
     <div class="grid2" id="dist"></div>
     <div class="panel">
       <h2>Кроль в эстафетах</h2>
@@ -358,6 +375,13 @@ const RL = [
   ["2026-03-20","ПСЗФО, Калининград",50,"4×100 в/с","1","54.25","3","3:35.79"],
   ["2026-03-20","ЧСЗФО, Калининград",50,"4×100 в/с","1","53.84","6","3:33.92"]
 ];
+// ЕВСК 2026–2029, плавание (приказ Минспорта № 201 от 10.03.2026), мужчины, бассейн 25 м
+const NORM = {
+  "50fr":{ms:"22.45",kms:"23.20"}, "100fr":{ms:"50.00",kms:"53.30"}, "200fr":{ms:"1:50.95",kms:"1:57.45"},
+  "50bk":{ms:"25.89",kms:"27.35"}, "100bk":{ms:"57.00",kms:"1:00.40"}, "200bk":{ms:"2:04.75",kms:"2:11.45"},
+  "100im":{ms:"56.50",kms:"1:01.50"}
+};
+const NORM_SRC = "https://mosswimming.ru/wp-content/uploads/2026/09/plavanie_903acc4c15.xls";
 const CHANCE = [
   ["4×100 в/с","3 дек, ≈14:31","в составе","кроль, 4-й этап","Стартовый протокол: Петрунин, Болдовский, Пицуник, Москвин. Антон плывёт последний этап. Заплыв 3 из 5, дорожка 8."],
   ["4×200 в/с","5 дек, ≈13:52","высокая","кроль","Состав в стартовом протоколе не указан. Личный рекорд 1:55.95 — второй в команде после Петрунина (1:53.31). В марте 2026 открывал обе эстафеты 4×200 на СЗФО. Заплыв 4 из 4, дорожка 6."],
@@ -447,7 +471,7 @@ function renderPlan(){
         const on=rem.includes(e.id);
         const info=e.kind==="ind"
           ?`<div class="kv"><span>заявка <b>${e.seed}</b></span><span>место по заявке <b>${e.rank}</b> из ${e.n}</span><span>заплыв <b>${e.heat}</b> из ${e.heats}</span><span>дорожка <b>${e.lane}</b></span></div>
-            <div class="note">До финала (8-е время заявки ${e.cut8}): ${fmt(sec(e.seed)-sec(e.cut8))} с. Реальная цель — личный рекорд.</div>`
+            <div class="note">До финала (8-е время заявки ${e.cut8}): ${fmt(sec(e.seed)-sec(e.cut8))} с. Реальная цель — личный рекорд.</div>${msNote(e)}`
           :`<div class="kv"><span>команд <b>${e.teams}</b></span><span>заплыв <b>${e.heat}</b> из ${e.heats}</span><span>дорожка <b>${e.lane}</b></span><span>его этап: <b>${e.leg}</b></span></div>
             <div class="note">${e.lineup?`Состав по стартовому протоколу: ${esc(e.lineup)}.`:`Состав в стартовом протоколе не указан. Вероятность, что он в составе: ${e.chance}.`} Если команда войдёт в восьмёрку, финал вечером.</div>`;
         return `<div class="it">
@@ -521,7 +545,30 @@ function renderWatch(){
 }
 
 /* ---------- stats ---------- */
+function msGap(k){const n=NORM[k],d=R[k];if(!n||!d)return null;
+  const best=d.rows.reduce((a,r)=>sec(r[3])<sec(a[3])?r:a);const pb=sec(best[3]),ms=sec(n.ms);
+  return {k,name:d.name,pb,pbT:best[3],pbAt:best[1]+", "+dLabel(best[0]),ms,msT:n.ms,gap:pb-ms,pct:(pb-ms)/ms*100,ev:EV.find(e=>e.key===k)}}
+function msNote(e){const g=msGap(e.key);if(!g)return"";
+  return g.gap<=0?`<div class="ms-note"><b>Норматив МС уже выполнен</b> (${g.msT})</div>`
+   :`<div class="ms-note">До мастера спорта (норма ${g.msT}) не хватает <b class="t">${g.gap.toFixed(2)} с</b> от личного рекорда ${g.pbT}${g.pct<1.5?". Ближе всего из всех дистанций.":""}</div>`}
+function renderMS(){
+  const rows=Object.keys(NORM).map(msGap).filter(Boolean).sort((a,b)=>a.pct-b.pct);
+  const top=rows[0], mx=Math.max(...rows.map(r=>r.pct));
+  $("#mspanel").innerHTML=`<h2>Сколько не хватает до мастера спорта</h2>
+    <p class="lead" style="margin-bottom:6px">Личный рекорд в бассейне 25 м против нормы МС из ЕВСК 2026–2029. Полоса — отставание в процентах, так дистанции разной длины можно сравнивать между собой. Короче полоса — ближе к мастеру.</p>
+    <div class="ms-hero"><span class="big">${top.gap.toFixed(2)} с</span><span>${top.name}: рекорд ${top.pbT}, норма МС ${top.msT}${top.ev?` · в Саранске ${dShort(top.ev.day)}, ≈${top.ev.est}`:""}</span></div>
+    <div class="ms-head"><span>Дистанция</span><span>Отставание от нормы, %</span><span style="text-align:right">Не хватает</span></div>
+    <div class="ms-list">${rows.map((r,i)=>`<div class="ms-row${r.pct<1.5?" near":""}" data-ms="${i}">
+      <div class="nm">${r.name}<div class="split">${r.ev?`Саранск, ${dShort(r.ev.day)}`:"в Саранске не плывёт"}</div></div>
+      <div class="ms-track" aria-hidden="true"><div class="ms-bar" style="width:${Math.max(1.5,r.pct/mx*100).toFixed(1)}%"></div></div>
+      <div class="ms-gap">${r.gap<=0?"выполнен":r.gap.toFixed(2)+" с"}<small>${r.pbT} → ${r.msT} · ${r.pct.toFixed(1)}%</small></div></div>`).join("")}</div>
+    <p class="note" style="margin-top:10px">Норматив, выполненный в Саранске, засчитывается: по ЕВСК норма МС выполняется на соревнованиях не ниже чемпионата федерального округа с электронным хронометражом, первенство России выше по статусу. В эстафетах норма считается только на первом этапе: если в 4×100 комбинированной он поплывёт первым на спине, 57.00 засчитается так же, как в личной сотне. В 4×100 в/с 3 декабря он плывёт 4-й этап, там норма не считается. <a href="${NORM_SRC}" target="_blank" rel="noopener">Нормы ЕВСК (xls, mosswimming.ru)</a></p>`;
+  document.querySelectorAll("[data-ms]").forEach(el=>{const r=rows[+el.dataset.ms];
+    el.addEventListener("mousemove",ev=>showTip(ev,`<b>${r.name}</b><br>личный рекорд ${r.pbT} · ${r.pbAt}<br>норма МС ${r.msT}, КМС ${NORM[r.k].kms}<br>не хватает ${r.gap.toFixed(2)} с (${r.pct.toFixed(1)}%)`));
+    el.addEventListener("mouseleave",hideTip)});
+}
 function renderStats(){
+  renderMS();
   const box=$("#dist");box.innerHTML="";
   Object.entries(R).forEach(([k,d])=>{
     const rows=d.rows.map(r=>({date:r[0],meet:r[1],city:r[2],t:r[3],s:sec(r[3]),place:r[4],x:r[5]}));
@@ -589,7 +636,8 @@ function evalLog(e){
   if(!isFinite(t)||!v.t){el.innerHTML='<span class="muted">не заполнено</span>';return}
   if(e.kind!=="ind"){el.innerHTML=`этап <b class="t">${fmt(t)}</b>${v.p?`, команда ${esc(v.p)}-я`:""}`;return}
   const dPb=t-sec(e.pb), dSeed=t-sec(e.seed);
-  el.innerHTML=(dPb<0?`<span class="up">Личный рекорд, ${dPb.toFixed(2)} с</span>`:`<span class="down">+${dPb.toFixed(2)} с к рекорду</span>`)+` · к заявке ${dSeed>0?"+":""}${dSeed.toFixed(2)}${v.p?` · место ${esc(v.p)} из ${e.n}`:""}`;
+  const nm=NORM[e.key], msTxt=nm?(t<=sec(nm.ms)?` · <span class="up">Норматив МС!</span>`:` · до МС ${(t-sec(nm.ms)).toFixed(2)} с`):"";
+  el.innerHTML=(dPb<0?`<span class="up">Личный рекорд, ${dPb.toFixed(2)} с</span>`:`<span class="down">+${dPb.toFixed(2)} с к рекорду</span>`)+` · к заявке ${dSeed>0?"+":""}${dSeed.toFixed(2)}${msTxt}${v.p?` · место ${esc(v.p)} из ${e.n}`:""}`;
 }
 $("#copy").addEventListener("click",()=>{
   const lines=["Антон Москвин, первенство России (25 м), Саранск, 3–7.12.2026"];
