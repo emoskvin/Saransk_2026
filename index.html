@@ -306,7 +306,7 @@ const DAYS = [
 const EV = [
   {id:"e6",ev:6,day:"2026-12-03",kind:"ind",name:"100 м на спине",key:"100bk",seed:"57.51",rank:106,n:213,heats:22,heat:12,lane:7,start:"12:14",est:"12:47",swam:true,vt:"3h51m30s",cut8:"53.34",pb:"57.51",pbAt:"ПСЗФО, 17.10.2026",res:{t:"58.38",place:144,of:213,splits:"25 м 13.79 · 50 м 28.16 · 75 м 43.31",rt:"0.96",pts:561,q8:"53.23"}},
   {id:"e9",ev:9,day:"2026-12-03",kind:"relay",name:"Эстафета 4×100 м в/с",start:"14:21",est:"14:43",swam:true,vt:"5h47m30s",res:{t:"52.13",split50:"24.82",rt:"+0.37",team:"3:29.70",place:27,of:44,pts:650,q8:"3:22.42",legs:"Петрунин 50.44 · Болдовский 54.21 · Пицуник 52.92 · Москвин 52.13"},teams:44,heats:5,heat:3,lane:8,chance:"в составе",leg:"кроль, 4-й этап",lineup:"Петрунин, Болдовский, Пицуник, Москвин"},
-  {id:"e11",ev:11,day:"2026-12-04",kind:"ind",name:"100 м вольный стиль",key:"100fr",seed:"51.68",rank:109,n:338,heats:34,heat:24,lane:0,start:"9:00",est:"09:48",cut8:"49.47",pb:"51.68",pbAt:"ПСЗФО, 15.10.2026"},
+  {id:"e11",ev:11,day:"2026-12-04",kind:"ind",name:"100 м вольный стиль",key:"100fr",seed:"51.68",rank:109,n:338,heats:34,heat:24,lane:0,start:"9:00",est:"09:48",cut8:"49.47",pb:"51.68",pbAt:"ПСЗФО, 15.10.2026",res:{t:"52.95",place:194,of:338,splits:"25 м 12.10 · 50 м 25.59 · 75 м 39.33",rt:"0.73",pts:607,q8:"49.13"}},
   {id:"e21",ev:21,day:"2026-12-05",kind:"ind",name:"100 м комплекс",key:"100im",seed:"1:00.59",rank:175,n:288,heats:29,heat:12,lane:2,start:"10:32",est:"10:56",cut8:"55.42",pb:"1:00.58",pbAt:"ПСЗФО, 27.10.2024"},
   {id:"e25",ev:25,day:"2026-12-05",kind:"relay",name:"Эстафета 4×200 м в/с",start:"13:25",est:"13:52",teams:35,heats:4,heat:4,lane:6,chance:"высокая",leg:"кроль"},
   {id:"e28",ev:28,day:"2026-12-06",kind:"ind",name:"50 м на спине",key:"50bk",seed:"26.64",rank:97,n:185,heats:19,heat:10,lane:1,start:"9:28",est:"09:45",cut8:"24.53",pb:"26.64",pbAt:"ПСЗФО, финал, 16.10.2026"},
@@ -328,7 +328,8 @@ const R = {
     ["2025-10-07","ПСЗФО","Кингисепп","52.23","8","50 м: 25.18"],
     ["2026-06-23","КЛО","Гатчина","53.39","5","50 м: 26.01"],
     ["2026-09-09","ЧЛО","Кингисепп","53.05","3","50 м: 26.01"],
-    ["2026-10-15","ПСЗФО","Кингисепп","51.68","8","50 м: 24.99 · 2-я половина 26.69"]]},
+    ["2026-10-15","ПСЗФО","Кингисепп","51.68","8","50 м: 24.99 · 2-я половина 26.69"],
+    ["2026-12-04","ПР","Саранск","52.95","194","из 338 · 50 м: 25.59 · 2-я половина 27.36"]]},
   "200fr":{name:"200 м в/с",wa:629,rows:[
     ["2024-10-25","ПСЗФО","Кингисепп","1:58.16","9",""],
     ["2025-06-20","КЛО","Тосно","1:57.17","2","100 м: 57.03"],
@@ -474,9 +475,9 @@ function renderPlan(){
       <div class="items">${items.map(e=>{
         const st=status(e,now);
         const on=rem.includes(e.id);
-        const info=e.res&&e.kind==="relay"?`<div class="kv"><span>его этап <b>${e.res.t}</b></span><span>команда <b>${e.res.team}</b></span><span>место <b>${e.res.place}</b> из ${e.res.of}</span><span>заплыв ${e.heat}, дорожка ${e.lane}, плыл в ${e.est}</span></div>
+        const info=e.res&&e.kind==="relay"?`<div class="kv"><span>его этап <b>${e.res.t}</b></span><span>команда <b>${e.res.team}</b></span><span>место <b>${e.res.place}</b> из ${e.res.of}</span><span>заплыв ${e.heat}, дорожка ${e.lane}, плыл ${e.swam?"в "+e.est:"около "+e.est}</span></div>
             <div class="note">Этапы: ${e.res.legs}. У Антона 50 м — ${e.res.split50}, реакция на передаче ${e.res.rt} с. В финал прошли до ${e.res.q8}.</div>`
-          :e.res?`<div class="kv"><span>результат <b>${e.res.t}</b></span><span>место <b>${e.res.place}</b> из ${e.res.of}</span><span>к рекорду <b>+${(sec(e.res.t)-sec(e.pb)).toFixed(2)}</b></span><span>заплыв ${e.heat}, дорожка ${e.lane}, плыл в ${e.est}</span></div>
+          :e.res?`<div class="kv"><span>результат <b>${e.res.t}</b></span><span>место <b>${e.res.place}</b> из ${e.res.of}</span><span>к рекорду <b>+${(sec(e.res.t)-sec(e.pb)).toFixed(2)}</b></span><span>заплыв ${e.heat}, дорожка ${e.lane}, плыл ${e.swam?"в "+e.est:"около "+e.est}</span></div>
             <div class="note">Отрезки: ${e.res.splits}. Реакция ${e.res.rt} с, ${e.res.pts} очков. В финал прошли до ${e.res.q8}.</div>${msNote(e)}`
           :e.kind==="ind"
           ?`<div class="kv"><span>заявка <b>${e.seed}</b></span><span>место по заявке <b>${e.rank}</b> из ${e.n}</span><span>заплыв <b>${e.heat}</b> из ${e.heats}</span><span>дорожка <b>${e.lane}</b></span></div>
